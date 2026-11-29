@@ -428,7 +428,9 @@ const MONTHS_ES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agost
 let records=[],settings={incomeSources:[...DEF_SOURCES],expenseCats:[...DEF_CATS],ambitos:["Suma","Destilería","Familiar","Mixto"]};
 let editingId=null,toastTimer=null,listenersStarted=false;
 let pendingAttach={i:[],e:[]}; // adjuntos del formulario activo: {url,path,name,uploading?}
-const today=new Date().toISOString().slice(0,10);
+/* Fecha local (Colombia), no UTC: con toISOString, después de las 7 p. m. salía el día siguiente.
+   Es función y no constante, porque la pestaña se deja abierta de un día para otro. */
+const today=()=>new Date().toLocaleDateString("sv-SE");
 const $=x=>document.getElementById(x);
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
@@ -747,7 +749,7 @@ window.editRecord=rid=>{
   const att=Array.isArray(r.attachments)?r.attachments.map(a=>({url:a.url,path:a.path,name:a.name||""})):[];
   if(r.type==="income"){
     setType("income");
-    $("i_date").value=r.date||today;$("i_quantity").value=fmtAmt(r.quantity||1);$("i_amount").value=fmtAmt(r.unitAmount||0);
+    $("i_date").value=r.date||today();$("i_quantity").value=fmtAmt(r.quantity||1);$("i_amount").value=fmtAmt(r.unitAmount||0);
     setSel("i_source",r.source||"");$("i_method").value=r.method||"Efectivo";$("i_person").value=r.person||"";
     setStatus("i",r.status||"Pagado");
     $("i_description").value=r.description||"";$("i_tags").value=r.tags||"";
@@ -755,7 +757,7 @@ window.editRecord=rid=>{
     $("incomeBtn").textContent="Guardar ingreso";$("incomeCancel").style.display="block";
   }else{
     setType("expense");
-    $("e_date").value=r.date||today;$("e_amount").value=fmtAmt(r.amount);setSel("e_category",r.category||"");
+    $("e_date").value=r.date||today();$("e_amount").value=fmtAmt(r.amount);setSel("e_category",r.category||"");
     $("e_supplier").value=r.supplier||"";$("e_person").value=r.person||"";$("e_method").value=r.method||"Efectivo";
     setPayee(r.person&&r.supplier?"ambos":r.person?"artesano":r.supplier?"proveedor":"");
     setStatus("e",r.status||"Pagado");
@@ -780,7 +782,7 @@ window.deleteRecord=async rid=>{
 window.cancelEdit=()=>{
   editingId=null;$("editNotice").innerHTML="";
   ["i_amount","i_person","i_description","i_tags","e_amount","e_supplier","e_person","e_description","e_tags"].forEach(k=>$(k).value="");
-  $("i_date").value=today;$("e_date").value=today;$("i_quantity").value="1";
+  $("i_date").value=today();$("e_date").value=today();$("i_quantity").value="1";
   $("i_source").value=settings.incomeSources[0]||"";$("i_method").value="Efectivo";setStatus("i","Pagado");
   $("e_category").value="";$("e_method").value="Efectivo";setStatus("e","Pagado");
   refreshCategorySelects();setPayee("");categoryChanged(); // quita las opciones "(anterior)" que dejó una edición
@@ -994,7 +996,7 @@ window.exportConsignacionExcel=()=>{
 
 window.downloadBackup=()=>{
   const blob=new Blob([JSON.stringify({version:4,app:"Control Financiero Suma",updatedAt:new Date().toISOString(),records},null,2)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="backup_suma_"+today+".json";document.body.appendChild(a);a.click();a.remove();toast("✓ Backup descargado");
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="backup_suma_"+today()+".json";document.body.appendChild(a);a.click();a.remove();toast("✓ Backup descargado");
 };
 
 window.importJson=async event=>{
@@ -1069,7 +1071,7 @@ window.exportArtistSalesExcel=()=>{
 
 function init(){
   ["i_method","e_method"].forEach(id=>{const el=$(id);el.innerHTML=METHODS.map(x=>`<option value="${x}">${x}</option>`).join("");el.value="Efectivo";});
-  $("i_date").value=today;$("e_date").value=today;$("i_quantity").value="1";
+  $("i_date").value=today();$("e_date").value=today();$("i_quantity").value="1";
   renderAmbitoPills();
   ["i_amount","e_amount","i_quantity"].forEach(k=>$(k).addEventListener("input",e=>e.target.value=fmtAmt(e.target.value)));
   $("i_quantity").addEventListener("blur",e=>{if(!parseAmt(e.target.value))e.target.value="1";});
